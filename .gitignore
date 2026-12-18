@@ -8,4 +8,12 @@
    .ipynb_checkpoints/
    *.log
    .DS_Store
-   Thumbs.db
+   Thumbs.dbdroneBird24GHzDataset.zip
+data/raw/droneBird24GHzDataset/
+*.mat
+data/raw/bird24GHz/
+data/raw/LICENSE.txt
+data/raw/bird24GHz/
+data/raw/drone24GHz/
+data/raw/LICENSE.txt
+data/processed/real_radar_spectrograms.npz
