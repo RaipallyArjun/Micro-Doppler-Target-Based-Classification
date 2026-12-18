@@ -16,6 +16,7 @@ Micro-Doppler signatures arise from the periodic motion of target components (fo
 
 ## 📁 Project Structure
 
+```text
 Micro-Doppler-Target-Based-Classification/
 ├── data/
 │   ├── samples/
@@ -31,6 +32,7 @@ Micro-Doppler-Target-Based-Classification/
 ├── streamlit_main.py                  # Streamlit app entry point
 ├── requirements.txt
 └── README.md
+```
 
 ## ⚙️ Setup
 
