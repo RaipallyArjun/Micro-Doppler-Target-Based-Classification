@@ -1,9 +1,6 @@
 numpy
-pandas
 scipy
+h5py
 tensorflow
 matplotlib
-scikit-learn
 streamlit
-opencv-python-headless
-openpyxlh5py
