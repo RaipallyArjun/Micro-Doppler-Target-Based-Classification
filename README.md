@@ -1,118 +1,108 @@
 # Micro-Doppler Target-Based Classification
 
-A deep learning project that classifies targets (**birds vs. drones**) from their micro-Doppler radar signatures, using spectrogram analysis and a CNN. It includes a Streamlit app for interactive inference.
+A deep learning project that classifies targets (**birds vs. drones**) from real-world **24 GHz FMCW micro-Doppler radar** signatures, using range-FFT + STFT spectrogram analysis and a CNN. It includes a Streamlit app for interactive inference.
 
-> **Data note:** all signals in this project are **synthetic**, generated from simple sine-wave models (see [Data](#-data)). The model reaches near-perfect accuracy because the two classes sit at different fixed frequencies, so this repo demonstrates the pipeline end to end, not performance on real radar returns.
+> **Data note:** This project uses the real-world [MathWorks Novel Drone and Bird Micro-Doppler Dataset](https://www.mathworks.com/help/radar/ug/novel-drone-and-bird-micro-doppler-dataset-for-pattern-discovery-and-machine-learning.html#DroneBirdDopplerDatasetExample-1) (16 recordings: 6 bird species and 5 drone models across hover/rotate patterns). All evaluation is performed using a **recording-level split** so no overlapping time windows leak between training and testing.
 
 ## 🎯 Overview
 
 Micro-Doppler signatures arise from the periodic motion of target components (for example rotating drone blades versus flapping bird wings) superimposed on the target's bulk Doppler shift. This project:
 
-- Generates synthetic radar-like signals for birds and drones
-- Converts 1-second signal windows into spectrograms (time-frequency images)
-- Trains a Convolutional Neural Network (CNN) to classify the spectrograms
-- Provides a Streamlit app that classifies random windows from an uploaded dataset and shows the spectrum, the spectrogram, the prediction and the confidence
+- Loads raw 24 GHz FMCW radar cubes (`cpis`) from HDF5 (`.mat` v7.3) files
+- Applies range-FFT and sums target range bins to extract 1D micro-Doppler pulse series
+- Converts overlapping pulse segments into normalized **128×128 spectrograms** using STFT
+- Trains a Convolutional Neural Network (CNN) with a **recording-level split** and balanced class weights
+- Provides a Streamlit app that classifies real radar spectrogram samples and displays the prediction and confidence
 
 ## 📁 Project Structure
 
-```
 Micro-Doppler-Target-Based-Classification/
 ├── data/
-│   └── raw/
-│       └── Bird_Drone.xlsx          # Synthetic dataset (label, value columns)
+│   ├── samples/
+│   │   └── real_radar_samples.npz     # Lightweight real samples for Streamlit
+│   ├── raw/                           # Ignored raw .mat radar recordings
+│   └── processed/                     # Ignored processed spectrograms (.npz)
 ├── models/
-│   └── cnn_model.keras              # Trained CNN model
+│   └── real_radar_cnn.keras           # Trained CNN model (Git LFS)
 ├── src/
-│   ├── data/
-│   │   ├── signal_generator.py      # Synthetic bird and drone signal models
-│   │   └── create_dataset.py        # Builds Bird_Drone.xlsx from the generators
-│   ├── models/
-│   │   ├── cnn_model.py             # CNN architecture
-│   │   └── train_model.py           # Training and evaluation script
-│   └── utils/
-│       └── spectrogram_utils.py     # Signal-to-spectrogram conversion
-├── streamlit_main.py                # Streamlit app entry point
+│   ├── preprocess_real_radar.py       # Range FFT -> bin sum -> STFT (128x128)
+│   └── train_real_radar.py            # Recording-level split CNN training
+├── inspect_dataset.py                 # Inspects HDF5 (v7.3) .mat keys & shapes
+├── streamlit_main.py                  # Streamlit app entry point
 ├── requirements.txt
 └── README.md
-```
 
 ## ⚙️ Setup
 
 1. **Clone the repository**
-   ```bash
-  git clone https://github.com/RaipallyArjun/Micro-Doppler-Target-Based-Classification.git
-  cd Micro-Doppler-Target-Based-Classification
-   ```
+   `git clone https://github.com/RaipallyArjun/Micro-Doppler-Target-Based-Classification.git`
+   `cd Micro-Doppler-Target-Based-Classification`
 
 2. **Create a virtual environment** (Python 3.9 to 3.12 recommended for TensorFlow compatibility)
-   ```bash
-   python -m venv venv
-   venv\Scripts\activate      # Windows
-   source venv/bin/activate   # macOS/Linux
-   ```
+   `python -m venv venv`
+   `venv\Scripts\activate` (Windows) or `source venv/bin/activate` (macOS/Linux)
 
 3. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+   `pip install -r requirements.txt`
+
+4. **Download the raw dataset** (optional — only needed to re-run preprocessing/training)
+   Because the raw zip is ~795 MB, it is excluded via `.gitignore`:
+   `curl -L -O https://ssd.mathworks.com/supportfiles/radar/data/droneBird24GHzDataset.zip`
+   `unzip -q droneBird24GHzDataset.zip -d data/raw/`
 
 ## 🚀 Usage
 
 Run all commands from the project root.
 
-### Generate the dataset (optional)
-`data/raw/Bird_Drone.xlsx` is already included. To rebuild it:
-```bash
-python src/data/create_dataset.py
-```
+### 1. Inspect the raw `.mat` files
+`python inspect_dataset.py`
 
-### Train the model
-```bash
-python -m src.models.train_model
-```
-Use `-m` so that Python can find the `src` package. Running `python src/models/train_model.py` fails with `No module named 'src'`.
+### 2. Preprocess into spectrograms
+`python src/preprocess_real_radar.py`
+Processes all 16 recordings into **1,282 normalized 128×128 spectrograms** (432 bird, 850 drone) saved to `data/processed/real_radar_spectrograms.npz`.
 
-### Run the Streamlit app
-```bash
-streamlit run streamlit_main.py
-```
-Upload `data/raw/Bird_Drone.xlsx` in the app. It picks two random bird windows and two random drone windows, then shows each window's frequency spectrum, spectrogram, actual label, predicted label and confidence.
+### 3. Train the model
+`python src/train_real_radar.py`
+Uses a **recording-level split** (12 training recordings, 4 unseen test recordings) and balanced class weights. *(If local DLL policies block TensorFlow on Windows, run the training script on Google Colab using `real_radar_spectrograms.npz`.)*
+
+### 4. Run the Streamlit app
+`streamlit run streamlit_main.py`
+Loads `data/samples/real_radar_samples.npz` and `models/real_radar_cnn.keras`, picks random real bird and drone spectrograms, and displays each sample's recording name, true label, predicted label, and confidence.
 
 ## 🧠 Model
 
-- **Architecture:** three Conv2D blocks (16, 32 and 64 filters) with batch normalization and max pooling, then global average pooling, a 64-unit dense layer with dropout (0.3), and a 2-class softmax
+- **Architecture:** three `Conv2D` blocks (16, 32, and 64 filters) with batch normalization and max pooling, then global average pooling, a 64-unit dense layer with dropout (0.3), and a 2-class softmax
 - **Input:** 128×128 single-channel spectrograms
 - **Output:** Bird or Drone
-- **Saved model:** `models/cnn_model.keras`
+- **Saved model:** `models/real_radar_cnn.keras`
 
 ### Spectrogram pipeline
-Each 1000-sample window (1 second at 1 kHz) has its mean removed, is converted with a Hann-window STFT (`nperseg=256`, `noverlap=200`, `nfft=512`), scaled to decibels, min-max normalized and resized to 128×128.
+For each recording, a range FFT is applied along the 512-sample chirp axis and target range bins are summed (using `startRange`/`endRange` metadata for drones and top-energy non-clutter bins for birds). Segments of 1,024 chirps (50% overlap) have their mean removed, are converted with a Hann-window STFT (`nperseg=256`, `noverlap=200`, `nfft=512`), shifted with `fftshift`, scaled to decibels, min-max normalized, and resized to 128×128.
 
-## 📊 Data
+## 📊 Data & Baseline Results
 
-`data/raw/Bird_Drone.xlsx` has two columns, `label` (0 = bird, 1 = drone) and `value` (signal sample). It holds 20,000 samples per class (20 one-second segments at 1 kHz). The signals are generated, not measured:
-
-- **Bird:** 20 Hz wingbeat plus a 40 Hz harmonic (amplitude 0.4), with Gaussian noise
-- **Drone:** 50 Hz carrier plus 120 Hz (0.5) and 180 Hz (0.3) blade components, with Gaussian noise
+- **Recordings:** 16 total (6 bird species: Bald Eagle, Caracara, Harris Hawk, Kestrel, Red Back, Tawny Owl; 5 drone models × hover/rotate: Autel Evo II, DJI Matrice 210, DJI Mavic 3, DJI Mini 2, Yuneec H520E)
+- **Test Split (unseen recordings):** `DJI_Mavic_3_hover`, `Harris_Hawk`, `Kestrel`, `Yuneec_H520E_rotate` (379 spectrograms)
+- **Test Accuracy:** **75.20%** (285 / 379)
+- **Confusion Matrix** (rows = true `[Bird, Drone]`, cols = pred `[Bird, Drone]`): `[[181, 12], [82, 104]]`
+- **Bird Recall:** 93.8% | **Drone Recall:** 55.9%
 
 ## ⚠️ Limitations
 
-- The data is synthetic and the two classes are separated by fixed frequencies, so near-perfect accuracy is expected and says little about real radar performance.
-- The training script uses overlapping windows (95% overlap) with a random train/test split, and the test set also drives early stopping. This is fine for a demo on easy data, but an honest evaluation on real data would split by recording or segment and keep a separate test set.
-- The app classifies windows taken from the uploaded dataset, not live radar input.
+- The dataset contains only 16 recordings, so the baseline CNN quickly overfits to recording-specific characteristics (`EarlyStopping` stopped at Epoch 7 and restored Epoch 1 weights).
+- Drone range bins use provided metadata (`startRange`/`endRange`), whereas bird recordings rely on top-energy bin selection.
 
 ## 🛠️ Tech Stack
 
 - Python
 - TensorFlow / Keras
-- NumPy / Pandas / SciPy / OpenCV
-- scikit-learn (train/test split and metrics)
+- NumPy / SciPy / h5py
 - Streamlit
 - Matplotlib
 
 ## 📌 Future Improvements
 
-- Evaluate on real or physically simulated radar data, with a split by segment or recording
-- Add more target classes (for example different UAV types and bird species)
-- Try other architectures (LSTM, CNN-LSTM hybrid, Transformers)
-- Add noise and Doppler-shift augmentation to test robustness
+- Reduce overfitting with data augmentation (SpecAugment, Doppler shifting), stronger regularization, and a lower learning rate
+- Use k-fold cross-validation grouped by recording for more robust evaluation
+- Expand to multi-class classification (specific bird species and drone models)
+- Try hybrid architectures (CNN-LSTM or Vision Transformers)

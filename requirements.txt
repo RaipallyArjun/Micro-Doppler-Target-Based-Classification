@@ -6,4 +6,4 @@ matplotlib
 scikit-learn
 streamlit
 opencv-python-headless
-openpyxl
+openpyxlh5py
