@@ -16,7 +16,7 @@ Micro-Doppler signatures arise from the periodic motion of target components (fo
 ## 📁 Project Structure
 
 ```
--Micro-Doppler-Target-Based-Classification/
+Micro-Doppler-Target-Based-Classification/
 ├── data/
 │   └── raw/
 │       └── Bird_Drone.xlsx          # Synthetic dataset (label, value columns)
@@ -40,10 +40,9 @@ Micro-Doppler signatures arise from the periodic motion of target components (fo
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/RaipallyArjun/-Micro-Doppler-Target-Based-Classification.git
-   cd ./-Micro-Doppler-Target-Based-Classification
+  git clone https://github.com/RaipallyArjun/Micro-Doppler-Target-Based-Classification.git
+  cd Micro-Doppler-Target-Based-Classification
    ```
-   The folder name starts with a hyphen, so use `./` in front of it when you `cd`.
 
 2. **Create a virtual environment** (Python 3.9 to 3.12 recommended for TensorFlow compatibility)
    ```bash
