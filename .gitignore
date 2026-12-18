@@ -1,18 +1,17 @@
-   __pycache__/
-   *.pyc
-   venv/
-   .venv/
-   .env
-   .vscode/
-   .idea/
-   .ipynb_checkpoints/
-   *.log
-   .DS_Store
-   Thumbs.dbdroneBird24GHzDataset.zip
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+.vscode/
+.idea/
+.ipynb_checkpoints/
+*.log
+.DS_Store
+Thumbs.db
+droneBird24GHzDataset.zip
 data/raw/droneBird24GHzDataset/
 *.mat
-data/raw/bird24GHz/
-data/raw/LICENSE.txt
 data/raw/bird24GHz/
 data/raw/drone24GHz/
 data/raw/LICENSE.txt
